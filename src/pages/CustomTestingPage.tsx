@@ -4,8 +4,10 @@ import { ProfileStudio } from "../components/ProfileStudio";
 import { useApp } from "../context/AppContext";
 import { SimulatorPanel } from "../components/SimulatorPanel";
 import { NativeSpeedControls } from "../components/NativeSpeedControls";
+import { useBluetooth } from "../context/BluetoothContext";
 export function CustomTestingPage({ hidden }: { hidden: boolean }) {
   const app = useApp(),
+    bluetooth = useBluetooth(),
     [color, setColor] = useState("#0000ff");
   return (
     <main id="controller-view" hidden={hidden}>
@@ -29,6 +31,21 @@ export function CustomTestingPage({ hidden }: { hidden: boolean }) {
         verify factory lights before driving.
       </div>
       <ConnectionPanel />
+      <section className="panel diagnostics-panel" aria-labelledby="bluetooth-diagnostics-heading">
+        <div className="sectionhead">
+          <h2 id="bluetooth-diagnostics-heading">Bluetooth diagnostics</h2>
+          {bluetooth.diagnostics && <button type="button" onClick={() => void copyDiagnostics(diagnosticsText(bluetooth.diagnostics!))}>Copy Diagnostics</button>}
+        </div>
+        {bluetooth.diagnostics ? <dl className="diagnostics-list">
+          <dt>Failed stage</dt><dd>{bluetooth.diagnostics.stage}</dd>
+          {bluetooth.diagnostics.statusCode && <><dt>GATT status</dt><dd>{bluetooth.diagnostics.statusCode}</dd></>}
+          <dt>Error</dt><dd>{bluetooth.diagnostics.message}</dd>
+          <dt>Elapsed</dt><dd>{bluetooth.diagnostics.elapsedMs} ms</dd>
+          <dt>Controller</dt><dd>{bluetooth.diagnostics.controller}</dd>
+          <dt>Timestamp</dt><dd>{bluetooth.diagnostics.timestamp}</dd>
+        </dl> : <p>No failed Bluetooth connection attempts recorded.</p>}
+        <p><small>Only the controller name and connection failure details are shown. Device IDs and other private identifiers are omitted.</small></p>
+      </section>
       {!hidden && <SimulatorPanel sticky />}
       {!hidden && <NativeSpeedControls />}
       {app.warning && (
@@ -84,4 +101,22 @@ export function CustomTestingPage({ hidden }: { hidden: boolean }) {
       </p>
     </main>
   );
+}
+function diagnosticsText(d: NonNullable<ReturnType<typeof useBluetooth>["diagnostics"]>) {
+  return ["Bluetooth connection diagnostics", `Failed stage: ${d.stage}`, d.statusCode ? `GATT status: ${d.statusCode}` : "GATT status: unavailable", `Error: ${d.message}`, `Elapsed: ${d.elapsedMs} ms`, `Controller: ${d.controller}`, `Timestamp: ${d.timestamp}`].join("\n");
+}
+async function copyDiagnostics(value: string) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(value);
+    return;
+  }
+  const field = document.createElement("textarea");
+  field.value = value;
+  field.setAttribute("readonly", "true");
+  field.style.position = "fixed";
+  field.style.opacity = "0";
+  document.body.appendChild(field);
+  field.select();
+  document.execCommand("copy");
+  field.remove();
 }

@@ -10,5 +10,15 @@ export interface BLEState {
   message: string;
   transport: string;
   revision: number;
+  diagnostics: BluetoothDiagnostics | null;
+}
+export type BluetoothFailureStage = "scan" | "connect" | "service discovery" | "characteristic discovery";
+export interface BluetoothDiagnostics {
+  stage: BluetoothFailureStage;
+  statusCode?: string;
+  message: string;
+  elapsedMs: number;
+  controller: string;
+  timestamp: string;
 }
 export type { BLETransport as BluetoothProvider } from "./transport";

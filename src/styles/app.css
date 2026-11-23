@@ -8,6 +8,17 @@
   --blue: #86c5ff;
   --green: #5cdda5;
 }
+
+.diagnostics-list {
+  display: grid;
+  grid-template-columns: minmax(92px, 0.35fr) minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+.diagnostics-list dt { color: var(--muted); }
+.diagnostics-list dd { margin: 0; overflow-wrap: anywhere; }
+.diagnostics-panel .sectionhead { align-items: center; }
 /* The original v8.2 stylesheet is retained below; migration-specific fixes are at the end. */
 * {
   box-sizing: border-box;

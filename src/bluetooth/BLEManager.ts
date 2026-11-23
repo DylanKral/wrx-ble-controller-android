@@ -15,6 +15,7 @@ import {
   type BLEState,
   type BluetoothProvider,
   type Side,
+  type BluetoothFailureStage,
 } from "./types";
 
 export class BLEManager {
@@ -40,6 +41,7 @@ export class BLEManager {
     message: "Ready.",
     transport: "Not connected",
     revision: 0,
+    diagnostics: null,
   };
   constructor(
     private provider: () => BluetoothProvider | undefined = () =>
@@ -71,6 +73,20 @@ export class BLEManager {
   }
   report(message: string) {
     this.update(message);
+  }
+  private diagnosticError(error: unknown) {
+    const value = error as { code?: unknown; status?: unknown; statusCode?: unknown };
+    const code = [value?.statusCode, value?.status, value?.code].find((v) => typeof v === "number" || typeof v === "string");
+    const raw = error instanceof Error ? error.message : String(error);
+    // Keep the original wording useful while removing common private device identifiers.
+    const message = raw.replace(/\b[0-9a-f]{2}(?::[0-9a-f]{2}){5}\b/gi, "[device id]").replace(/\b[0-9a-f]{8}-[0-9a-f-]{27,}\b/gi, "[device id]");
+    return { message, statusCode: code === undefined ? undefined : String(code) };
+  }
+  private recordFailure(side: Side, stage: BluetoothFailureStage, error: unknown, started: number) {
+    const detail = this.diagnosticError(error);
+    this.state.diagnostics = { stage, ...detail, elapsedMs: Math.max(0, Math.round(performance.now() - started)), controller: names[side], timestamp: new Date().toISOString() };
+    this.update(this.state.message);
+    return detail;
   }
   isUp = (side: Side) =>
     Boolean(
@@ -108,10 +124,14 @@ export class BLEManager {
       return false;
     this.state.pending[side] = true;
     this.update();
+    const started = performance.now();
+    let stage: BluetoothFailureStage = "connect";
     try {
       if (!device.gatt) throw new Error("Device has no GATT server");
       const server = await device.gatt.connect();
+      stage = "service discovery";
       const service = await server.getPrimaryService(WRITE_SERVICE);
+      stage = "characteristic discovery";
       const char = await service.getCharacteristic(WRITE_CHARACTERISTIC);
       this.remembered[side] = device;
       this.connections[side] = { device, char };
@@ -130,7 +150,8 @@ export class BLEManager {
       return true;
     } catch (e) {
       if (device.gatt?.connected) device.gatt.disconnect();
-      this.report(`${names[side]} reconnect failed: ${String(e)}`);
+      const detail = this.recordFailure(side, stage, e, started);
+      this.report(`${names[side]} reconnect failed: ${detail.message}`);
       return false;
     } finally {
       this.state.pending[side] = false;
@@ -203,6 +224,7 @@ export class BLEManager {
       );
       return;
     }
+    const started = performance.now();
     try {
       const device = await bt.requestDevice({
         filters: [{ namePrefix: "Dream" }],
@@ -211,8 +233,10 @@ export class BLEManager {
       this.manualOff[side] = false;
       await this.linkDevice(side, device);
     } catch (e) {
-      if (!(e instanceof Error && e.name === "NotFoundError"))
-        this.report("Connection error: " + String(e));
+      if (!(e instanceof Error && e.name === "NotFoundError")) {
+        const detail = this.recordFailure(side, "scan", e, started);
+        this.report("Connection error: " + detail.message);
+      }
     }
   }
   disconnect(side: Side) {

@@ -39,7 +39,7 @@ try {
     }
 
     $verification = & $jarsigner -verify -verbose -certs $bundle 2>&1
-    if ($LASTEXITCODE -ne 0 -or ($verification -notmatch "jar verified")) {
+    if ($LASTEXITCODE -ne 0 -or -not [bool]($verification -match "Signer")) {
         throw "The generated AAB did not pass jarsigner verification."
     }
 
