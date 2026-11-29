@@ -1,7 +1,36 @@
 import { BleClient, type BleClientInterface } from '@capacitor-community/bluetooth-le';
 import type { BLEDevice, BLETransport, BLECharacteristic } from './transport';
 import { WRITE_SERVICE, WRITE_CHARACTERISTIC } from './commands';
-import { names } from './types';
+import { names, type BluetoothDiscovery, type BluetoothFailureKind } from './types';
+
+const normalizeUuid = (uuid: string) => {
+  const value = uuid.trim().toLowerCase().replace(/[{}]/g, '');
+  if (/^[0-9a-f]{4}$/.test(value)) return `0000${value}-0000-1000-8000-00805f9b34fb`;
+  if (/^[0-9a-f]{8}$/.test(value)) return `${value}-0000-1000-8000-00805f9b34fb`;
+  return value;
+};
+
+type NativeService = Awaited<ReturnType<BleClientInterface['getServices']>>[number];
+const discoveryDetails = (services: NativeService[], source: BluetoothDiscovery['source']): BluetoothDiscovery => ({
+  source,
+  services: services.map(service => normalizeUuid(service.uuid)),
+  characteristics: services.flatMap(service => service.characteristics.map(characteristic => ({
+    uuid: normalizeUuid(characteristic.uuid),
+    properties: Object.entries(characteristic.properties ?? {}).filter(([, enabled]) => Boolean(enabled)).map(([name]) => name).sort(),
+  }))),
+});
+
+class NativeDiscoveryError extends Error {
+  constructor(
+    public readonly failureKind: BluetoothFailureKind,
+    public readonly discovery: BluetoothDiscovery,
+    message: string,
+    cause?: unknown,
+  ) {
+    super(message, { cause });
+    this.name = 'NativeDiscoveryError';
+  }
+}
 
 const STORAGE_KEY = 'wrx-android-ble-devices-v1';
 type SavedDevice = { deviceId: string; name: string };
@@ -81,11 +110,41 @@ export class NativeBLETransport implements BLETransport {
             dropped = true;
             lost();
           }, { timeout: 10000 });
-          const services = await this.client.getServices(info.deviceId);
-          const service = services.find(s => s.uuid.toLowerCase() === WRITE_SERVICE);
-          const characteristic = service?.characteristics.find(c => c.uuid.toLowerCase() === WRITE_CHARACTERISTIC);
-          if (!characteristic || (!characteristic.properties.writeWithoutResponse && !characteristic.properties.write))
-            throw new Error('Dream writable service/characteristic not found.');
+          let services: NativeService[];
+          let source: BluetoothDiscovery['source'] = 'getServices';
+          try {
+            services = await this.client.getServices(info.deviceId);
+            // The plugin documents discoverServices() as the explicit Android path when
+            // the remote service table may have changed; use it only for an empty/error result.
+            if (services.length === 0) {
+              await this.client.discoverServices(info.deviceId);
+              services = await this.client.getServices(info.deviceId);
+              source = 'discoverServices + getServices';
+            }
+          } catch (firstError) {
+            try {
+              await this.client.discoverServices(info.deviceId);
+              services = await this.client.getServices(info.deviceId);
+              source = 'discoverServices + getServices';
+            } catch (secondError) {
+              throw new NativeDiscoveryError(
+                'native service discovery failure',
+                discoveryDetails([], source),
+                `Native service discovery failed: ${secondError instanceof Error ? secondError.message : String(secondError)}`,
+                firstError,
+              );
+            }
+          }
+          const discovery = discoveryDetails(services, source);
+          const service = services.find(s => normalizeUuid(s.uuid) === normalizeUuid(WRITE_SERVICE));
+          if (!service)
+            throw new NativeDiscoveryError('required service missing', discovery, `Required service ${WRITE_SERVICE} was not reported by Android.`);
+          const characteristic = service.characteristics.find(c => normalizeUuid(c.uuid) === normalizeUuid(WRITE_CHARACTERISTIC));
+          if (!characteristic)
+            throw new NativeDiscoveryError('required characteristic missing', discovery, `Required characteristic ${WRITE_CHARACTERISTIC} was not reported by Android.`);
+          const canWrite = Boolean(characteristic.properties.writeWithoutResponse || characteristic.properties.write);
+          if (!canWrite)
+            throw new NativeDiscoveryError('characteristic write properties missing', discovery, `Characteristic ${WRITE_CHARACTERISTIC} was found, but Android reported no write capability.`);
           if (dropped || session !== generation) throw new Error('Disconnected during service discovery.');
           connected = true;
           this.remember(info);

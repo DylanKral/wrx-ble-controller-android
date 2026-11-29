@@ -16,6 +16,8 @@ import {
   type BluetoothProvider,
   type Side,
   type BluetoothFailureStage,
+  type BluetoothFailureKind,
+  type BluetoothDiscovery,
 } from "./types";
 
 export class BLEManager {
@@ -75,12 +77,14 @@ export class BLEManager {
     this.update(message);
   }
   private diagnosticError(error: unknown) {
-    const value = error as { code?: unknown; status?: unknown; statusCode?: unknown };
+    const value = error as { code?: unknown; status?: unknown; statusCode?: unknown; failureKind?: unknown; discovery?: unknown };
     const code = [value?.statusCode, value?.status, value?.code].find((v) => typeof v === "number" || typeof v === "string");
     const raw = error instanceof Error ? error.message : String(error);
     // Keep the original wording useful while removing common private device identifiers.
     const message = raw.replace(/\b[0-9a-f]{2}(?::[0-9a-f]{2}){5}\b/gi, "[device id]").replace(/\b[0-9a-f]{8}-[0-9a-f-]{27,}\b/gi, "[device id]");
-    return { message, statusCode: code === undefined ? undefined : String(code) };
+    const failureKind = typeof value.failureKind === "string" ? value.failureKind as BluetoothFailureKind : undefined;
+    const discovery = value.discovery as BluetoothDiscovery | undefined;
+    return { message, statusCode: code === undefined ? undefined : String(code), failureKind, discovery };
   }
   private recordFailure(side: Side, stage: BluetoothFailureStage, error: unknown, started: number) {
     const detail = this.diagnosticError(error);

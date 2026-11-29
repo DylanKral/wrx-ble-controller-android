@@ -13,12 +13,28 @@ export interface BLEState {
   diagnostics: BluetoothDiagnostics | null;
 }
 export type BluetoothFailureStage = "scan" | "connect" | "service discovery" | "characteristic discovery";
+export type BluetoothFailureKind =
+  | "required service missing"
+  | "required characteristic missing"
+  | "characteristic write properties missing"
+  | "native service discovery failure";
+export interface BluetoothDiscoveryCharacteristic {
+  uuid: string;
+  properties: string[];
+}
+export interface BluetoothDiscovery {
+  services: string[];
+  characteristics: BluetoothDiscoveryCharacteristic[];
+  source: "getServices" | "discoverServices + getServices";
+}
 export interface BluetoothDiagnostics {
   stage: BluetoothFailureStage;
+  failureKind?: BluetoothFailureKind;
   statusCode?: string;
   message: string;
   elapsedMs: number;
   controller: string;
   timestamp: string;
+  discovery?: BluetoothDiscovery;
 }
 export type { BLETransport as BluetoothProvider } from "./transport";

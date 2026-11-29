@@ -38,8 +38,14 @@ export function CustomTestingPage({ hidden }: { hidden: boolean }) {
         </div>
         {bluetooth.diagnostics ? <dl className="diagnostics-list">
           <dt>Failed stage</dt><dd>{bluetooth.diagnostics.stage}</dd>
+          {bluetooth.diagnostics.failureKind && <><dt>Failure type</dt><dd>{bluetooth.diagnostics.failureKind}</dd></>}
           {bluetooth.diagnostics.statusCode && <><dt>GATT status</dt><dd>{bluetooth.diagnostics.statusCode}</dd></>}
           <dt>Error</dt><dd>{bluetooth.diagnostics.message}</dd>
+          {bluetooth.diagnostics.discovery && <>
+            <dt>Discovery source</dt><dd>{bluetooth.diagnostics.discovery.source}</dd>
+            <dt>Services</dt><dd>{bluetooth.diagnostics.discovery.services.join(', ') || 'none reported'}</dd>
+            <dt>Characteristics</dt><dd>{bluetooth.diagnostics.discovery.characteristics.map(c => `${c.uuid} [${c.properties.join(', ') || 'no write properties'}]`).join('; ') || 'none reported'}</dd>
+          </>}
           <dt>Elapsed</dt><dd>{bluetooth.diagnostics.elapsedMs} ms</dd>
           <dt>Controller</dt><dd>{bluetooth.diagnostics.controller}</dd>
           <dt>Timestamp</dt><dd>{bluetooth.diagnostics.timestamp}</dd>
@@ -103,7 +109,21 @@ export function CustomTestingPage({ hidden }: { hidden: boolean }) {
   );
 }
 function diagnosticsText(d: NonNullable<ReturnType<typeof useBluetooth>["diagnostics"]>) {
-  return ["Bluetooth connection diagnostics", `Failed stage: ${d.stage}`, d.statusCode ? `GATT status: ${d.statusCode}` : "GATT status: unavailable", `Error: ${d.message}`, `Elapsed: ${d.elapsedMs} ms`, `Controller: ${d.controller}`, `Timestamp: ${d.timestamp}`].join("\n");
+  return [
+    "Bluetooth connection diagnostics",
+    `Failed stage: ${d.stage}`,
+    `Failure type: ${d.failureKind ?? "unclassified"}`,
+    d.statusCode ? `GATT status: ${d.statusCode}` : "GATT status: unavailable",
+    `Error: ${d.message}`,
+    ...(d.discovery ? [
+      `Discovery source: ${d.discovery.source}`,
+      `Services: ${d.discovery.services.join(', ') || "none reported"}`,
+      `Characteristics: ${d.discovery.characteristics.map(c => `${c.uuid} [${c.properties.join(', ') || "no write properties"}]`).join('; ') || "none reported"}`,
+    ] : []),
+    `Elapsed: ${d.elapsedMs} ms`,
+    `Controller: ${d.controller}`,
+    `Timestamp: ${d.timestamp}`,
+  ].join("\n");
 }
 async function copyDiagnostics(value: string) {
   if (navigator.clipboard?.writeText) {
