@@ -40,7 +40,7 @@ export const initialProfiles: readonly Profile[] = [
   },
   {
     id: "overlap-cut",
-    name: "Red and Pink",
+    name: "Red Pink Overlap",
     repeat: true,
     experimental: false,
     steps: [
@@ -158,7 +158,7 @@ export const initialProfiles: readonly Profile[] = [
   },
   {
     id: "rainbow-blue",
-    name: "Rainbow Chase Blue",
+    name: "Rainbow Chase Color",
     repeat: true,
     experimental: false,
     steps: [
@@ -175,7 +175,7 @@ export const initialProfiles: readonly Profile[] = [
       {
         type: "mode",
         mode: 4,
-        ms: 600,
+        ms: 700,
       },
     ],
   },
