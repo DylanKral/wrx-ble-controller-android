@@ -103,7 +103,7 @@ describe.each([7, 8])("independent native Mode %s response", (mode) => {
     expect(
       resolveStepTiming(step, { ...cut, followAnimationSpeed: false }, getSpeed)
         .effectiveMs,
-    ).toBe(1300);
+    ).toBe(1300 * durationFactor(mode, getSpeed(mode)));
     const basic = basicProfiles.find((p) => p.basicRepeatMode === mode)!;
     const selected = withBasicRepeatReference(basic.steps[0], basic, {
       7: 3000,

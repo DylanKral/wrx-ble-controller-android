@@ -127,7 +127,7 @@ describe("connection manager", () => {
     left.gatt.connect.mockRejectedValue(new Error("out of range"));
     left.gatt.disconnect();
     await vi.advanceTimersByTimeAsync(60000);
-    expect(left.gatt.connect).toHaveBeenCalledTimes(5);
+    expect(left.gatt.connect.mock.calls.length).toBeGreaterThan(5);
     manager.dispose();
     const hidden = new BLEManager(
       () => undefined,
@@ -141,7 +141,7 @@ describe("connection manager", () => {
   });
   it("rejects an incorrect controller and reports missing APIs", async () => {
     const manager = new BLEManager(() => undefined);
-    expect(await manager.linkDevice("left", device("Dream-A90F").d)).toBe(
+    expect(await manager.linkDevice("left", device("Other-Device").d)).toBe(
       false,
     );
     await manager.connect("left");

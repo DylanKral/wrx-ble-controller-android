@@ -157,8 +157,8 @@ export function migrateStudio(raw: unknown): Studio {
       )
         continue;
       let id = b.id.slice(0, 80);
-      const pinned = legacyFixedButtons.find((p) => p.id === id)
-        ?? curatedButtons.find((p) => p.id === id);
+      const pinned = curatedButtons.find((p) => p.id === id)
+        ?? legacyFixedButtons.find((p) => p.id === id);
       // Preserve old reassigned/renamed buttons as extra assignments, while fixed presets always exist.
       if (
         pinned &&

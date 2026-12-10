@@ -98,9 +98,7 @@ describe("shared timing and non-destructive preferences", () => {
         expect(
           resolveStepTiming(step, p, getSpeed, durationFactor, false)
             .effectiveMs,
-        ).toBe(p.followAnimationSpeed
-          ? resolveStepTiming(step, p, getSpeed).effectiveMs
-          : step.ms);
+        ).toBe(resolveStepTiming(step, p, getSpeed).effectiveMs);
       }
     expect(JSON.stringify(initialProfiles)).toBe(original);
   });

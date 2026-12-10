@@ -149,7 +149,7 @@ describe("non-destructive migrations", () => {
         selectedId: "blue-overlap",
       });
       expect(studio.profiles).toEqual([custom]);
-      expect(studio.buttons).toHaveLength(initialProfiles.length + 1);
+      expect(studio.buttons).toHaveLength(initialProfiles.length + 2);
       expect(
         studio.buttons.some((b) =>
           ["blue-overlap", "basic-chase", "flash"].includes(b.profileId),

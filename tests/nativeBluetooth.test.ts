@@ -92,6 +92,8 @@ describe('native Android transport', () => {
   });
   it('does not save a controller assigned to the wrong side', async () => {
     const { manager, client, saved } = fixture();
+    client.requestDevice.mockReset();
+    client.requestDevice.mockResolvedValue({ deviceId: 'AA:01', name: 'Other-Device' });
     await manager.connect('right');
     expect(client.connect).not.toHaveBeenCalled();
     expect(saved.size).toBe(0);

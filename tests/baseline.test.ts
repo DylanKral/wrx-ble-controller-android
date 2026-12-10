@@ -22,19 +22,41 @@ it("preserves original definitions except the requested Custom removals and over
       p.id === "overlap-cut"
         ? {
             ...p,
-            name: "Red and Pink",
+            name: "Red Pink Overlap",
             steps: [
               { type: "mode", mode: 7, ms: 1300 },
               { type: "mode", mode: 8, ms: 1300 },
             ],
           }
-        : p,
+        : p.id === "rainbow-blue"
+          ? {
+              ...p,
+              name: "Rainbow Chase Color",
+              steps: p.steps.map((step) =>
+                step.type === "mode" && step.mode === 4
+                  ? { ...step, ms: 700 }
+                  : step,
+              ),
+            }
+          : p,
     );
   expect(initialProfiles.filter((p) => p.id !== "velocity-full-spectrum")).toEqual(expected);
   // Legacy recognition must continue comparing old saved slots to old defaults.
   for (const p of data.initialProfiles)
     if (!removed.has(p.id)) {
-      const current = p.id === "overlap-cut" ? { ...p, name: "Red and Pink" } : p;
+      const current = p.id === "overlap-cut"
+        ? { ...p, name: "Red and Pink" }
+        : p.id === "rainbow-blue"
+          ? {
+              ...p,
+              name: "Rainbow Chase Color",
+              steps: p.steps.map((step: Profile["steps"][number]) =>
+                step.type === "mode" && step.mode === 4
+                  ? { ...step, ms: 700 }
+                  : step,
+              ),
+            }
+          : p;
       expect(legacyFixedProfiles.get(p.id)).toEqual(current);
     }
   expect(basicProfiles).toEqual(
