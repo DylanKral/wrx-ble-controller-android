@@ -1,7 +1,7 @@
 import { BleClient, type BleClientInterface } from '@capacitor-community/bluetooth-le';
 import type { BLEDevice, BLETransport, BLECharacteristic } from './transport';
 import { WRITE_SERVICE, WRITE_CHARACTERISTIC } from './commands';
-import { names, type BluetoothDiscovery, type BluetoothFailureKind } from './types';
+import { names, type BluetoothDiscovery, type BluetoothFailureKind, type Side } from './types';
 
 const normalizeUuid = (uuid: string) => {
   const value = uuid.trim().toLowerCase().replace(/[{}]/g, '');
@@ -33,7 +33,7 @@ class NativeDiscoveryError extends Error {
 }
 
 const STORAGE_KEY = 'wrx-android-ble-devices-v1';
-type SavedDevice = { deviceId: string; name: string };
+type SavedDevice = { deviceId: string; name: string; side?: Side };
 type DeviceStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** Native scan picker + GATT adapter. BLEManager retains ownership of retries
@@ -58,7 +58,7 @@ export class NativeBLETransport implements BLETransport {
       const value: unknown = JSON.parse(this.storage.getItem(STORAGE_KEY) ?? '[]');
       return Array.isArray(value) ? value.filter((d): d is SavedDevice =>
         !!d && typeof d.deviceId === 'string' && d.deviceId.length > 0 &&
-        Object.values(names).includes(d.name)) : [];
+        typeof d.name === 'string' && d.name.startsWith('Dream-')) : [];
     } catch { return []; }
   }
   private remember(device: SavedDevice) {
@@ -76,8 +76,8 @@ export class NativeBLETransport implements BLETransport {
       // The plugin owns scan start/stop and presents an Android selection dialog.
       // Do not filter by service: Dream advertisements may omit their service UUID.
       const device = await this.client.requestDevice({ namePrefix: 'Dream' });
-      if (!device.name || !Object.values(names).includes(device.name))
-        throw new Error('Select Dream-CF4B (left) or Dream-A90F (right).');
+      if (!device.name || !device.name.startsWith('Dream-'))
+        throw new Error('Select a compatible Dream controller.');
       return this.wrap({ deviceId: device.deviceId, name: device.name });
     } finally { this.choosing = false; }
   }
@@ -191,8 +191,13 @@ export class NativeBLETransport implements BLETransport {
         });
       },
     };
-    const device: BLEDevice = Object.assign(events, { id: info.deviceId, name: info.name, gatt });
+    const device: BLEDevice = Object.assign(events, { id: info.deviceId, name: info.name, restoreSide: info.side, gatt });
     this.devices.set(info.deviceId, device);
     return device;
+  }
+  rememberDeviceSide(deviceId: string, side: Side) {
+    const saved = this.saved().find(device => device.deviceId === deviceId);
+    if (!saved) return;
+    this.remember({ ...saved, side });
   }
 }

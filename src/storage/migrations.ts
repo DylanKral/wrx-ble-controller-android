@@ -147,6 +147,9 @@ export function migrateStudio(raw: unknown): Studio {
     for (const value of data.buttons) {
       if (!value || typeof value !== "object") continue;
       const b = value as Record<string, unknown>;
+      // Retire the old duplicate label while retaining the current Rainbow Chase Color preset.
+      if (b.label === "Rainbow Chase Blue" && b.profileId === "rainbow-blue")
+        continue;
       if (
         typeof b.id !== "string" ||
         typeof b.profileId !== "string" ||

@@ -74,18 +74,6 @@ export function NativeSpeedControls({ main = false }: { main?: boolean }) {
     currentApp.changeNativeSpeed(currentMode, percentToNativeSpeed(chosen));
   }
 
-  const cutTiming = (
-    <label className="speed-cut-timing">
-      <input
-        type="checkbox"
-        aria-label="Automatically adjust preset cut timing"
-        checked={prefs.bundledFollow}
-        disabled={locked}
-        onChange={(e) => app.setBundledFollow(e.target.checked)}
-      />
-      <span>{main ? "Sync cut timing" : "Automatically adjust preset cut timing"}</span>
-    </label>
-  );
   return (
     <div
       className="native-speed-controls"
@@ -188,8 +176,7 @@ export function NativeSpeedControls({ main = false }: { main?: boolean }) {
           ? "Same speed for all animations."
           : "Individual speed per animation."}
       </p>}
-      {main && app.tab === "custom" && cutTiming}
-      <details className="speed-advanced">
+      {!main && <details className="speed-advanced">
         <summary>Advanced Settings</summary>
         <label className="field">
           Speed scope
@@ -264,7 +251,6 @@ export function NativeSpeedControls({ main = false }: { main?: boolean }) {
           selected animation now; during a sequence it must match the current
           Mode step.
         </p>
-        {!main && cutTiming}
         <p>
           Automatic cut timing applies to bundled presets. Personal profiles
           keep their saved timing policy in Profile Studio. RGB delays and Wait
@@ -385,8 +371,7 @@ export function NativeSpeedControls({ main = false }: { main?: boolean }) {
           behavior and phase alignment still need testing.
         </p>
         </>}
-        {main && <p className="hint">Exact speed and timing calibration are available in Development.</p>}
-      </details>
+      </details>}
     </div>
   );
 }

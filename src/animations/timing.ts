@@ -42,11 +42,9 @@ export const timingSource = (mode: number) =>
   speedObservations[mode]
     ? "Video-derived provisional curve (tentative byte anchors)"
     : "Estimated curve · unmeasured mode";
-export function followsAnimationSpeed(profile: Profile, bundledFollow = true) {
-  return (
-    profile.followAnimationSpeed ??
-    (curatedIds.has(profile.id) && bundledFollow)
-  );
+export function followsAnimationSpeed(profile: Profile, _bundledFollow = true) {
+  // Bundled presets always scale their cut timing with animation speed.
+  return curatedIds.has(profile.id) || profile.followAnimationSpeed === true;
 }
 export interface StepTiming {
   referenceMs: number;

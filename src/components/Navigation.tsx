@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-export type View = "home" | "controller" | "calibration";
+export type View = "home" | "controller";
 export function Navigation({
   view,
   navigate,
@@ -65,7 +65,6 @@ export function Navigation({
         {item("home", "Main presets")}
         <div className="menu-heading">Development</div>
         {item("controller", "Custom Testing", true)}
-        {item("calibration", "Calibration Mode", true)}
       </nav>
     </header>
   );

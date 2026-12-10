@@ -2,16 +2,13 @@ import { useEffect, useState } from "react";
 import { Navigation, type View } from "./components/Navigation";
 import { MainPage } from "./pages/MainPage";
 import { CustomTestingPage } from "./pages/CustomTestingPage";
-import { CalibrationPage } from "./pages/CalibrationPage";
 import { StatusBar } from "./components/StatusBar";
 import { useApp } from "./context/AppContext";
 function hashView(): View {
   const h = location.hash;
-  return h === "#calibration"
-    ? "calibration"
-    : h === "#development" || h === "#controller" || h.startsWith("#dev-")
-      ? "controller"
-      : "home";
+  return h === "#development" || h === "#controller" || h.startsWith("#dev-")
+    ? "controller"
+    : "home";
 }
 export function App() {
   const [view, setView] = useState<View>(hashView);
@@ -45,10 +42,6 @@ export function App() {
       <Navigation view={view} navigate={navigate} />
       <MainPage hidden={view !== "home"} />
       <CustomTestingPage hidden={view !== "controller"} />
-      <CalibrationPage
-        hidden={view !== "calibration"}
-        navigate={() => navigate("controller")}
-      />
       <StatusBar development={view === "controller"} />
     </>
   );

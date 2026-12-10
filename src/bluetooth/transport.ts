@@ -1,3 +1,5 @@
+import type { Side } from "./types";
+
 /** Minimal GATT contract shared by browser preview and native Android.
  * The scheduler, calibration and packet queue never depend on Capacitor. */
 export interface BLECharacteristic {
@@ -12,6 +14,7 @@ export interface BLEService {
 export interface BLEDevice extends EventTarget {
   readonly id: string;
   readonly name?: string;
+  readonly restoreSide?: Side;
   readonly gatt?: {
     readonly connected: boolean;
     connect(): Promise<{ getPrimaryService(uuid: string): Promise<BLEService> }>;
@@ -21,4 +24,5 @@ export interface BLEDevice extends EventTarget {
 export interface BLETransport {
   requestDevice(options: RequestDeviceOptions): Promise<BLEDevice>;
   getDevices?(): Promise<BLEDevice[]>;
+  rememberDeviceSide?(deviceId: string, side: Side): void;
 }

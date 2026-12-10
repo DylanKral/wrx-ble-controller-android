@@ -114,10 +114,8 @@ export class BLEManager {
   async linkDevice(side: Side, device: BLEDevice): Promise<boolean> {
     if (this.state.pending[side]) return false;
     if (this.isUp(side)) return true;
-    if (device.name !== names[side]) {
-      this.report(
-        `Incorrect device selected for ${side}; expected ${names[side]}.`,
-      );
+    if (!device.name?.startsWith("Dream-")) {
+      this.report("Select a compatible Dream controller.");
       return false;
     }
     if (
@@ -138,6 +136,7 @@ export class BLEManager {
       stage = "characteristic discovery";
       const char = await service.getCharacteristic(WRITE_CHARACTERISTIC);
       this.remembered[side] = device;
+      this.provider()?.rememberDeviceSide?.(device.id, side);
       this.connections[side] = { device, char };
       if (!this.attached.has(device)) {
         device.addEventListener("gattserverdisconnected", () => {
@@ -180,12 +179,13 @@ export class BLEManager {
     )
       return;
     if (await this.linkDevice(side, this.remembered[side]!)) return;
-    if (attempt < 4)
-      this.scheduleReconnect(
-        side,
-        attempt + 1,
-        Math.min(15000, 2000 * 2 ** attempt),
-      );
+    // Keep each saved controller on its own bounded-backoff retry loop. One
+    // light can fail discovery without preventing the other from reconnecting.
+    this.scheduleReconnect(
+      side,
+      attempt + 1,
+      Math.min(30000, 1500 * 2 ** Math.min(attempt, 5)),
+    );
   }
   async restoreDevices(quiet = false): Promise<boolean> {
     const bt = this.provider();
@@ -200,12 +200,16 @@ export class BLEManager {
       const devices = await bt.getDevices();
       let found = 0;
       for (const side of sides) {
-        const device = devices.find((d) => d.name === names[side]);
+        const device = devices.find((d) => d.restoreSide === side)
+          ?? devices.find((d) => d.name === names[side]);
         if (!device) continue;
         this.remembered[side] = device;
         this.manualOff[side] = false;
         found++;
-        if (!this.isUp(side)) await this.linkDevice(side, device);
+        if (!this.isUp(side)) {
+          const connected = await this.linkDevice(side, device);
+          if (!connected) this.scheduleReconnect(side, 1, 1500);
+        }
       }
       if (!quiet)
         this.report(`Found ${found} previously authorized Dream controllers.`);
